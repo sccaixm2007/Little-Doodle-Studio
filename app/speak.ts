@@ -38,17 +38,43 @@ export function pickVoice(voices: SpeechSynthesisVoice[], lang: number) {
   return local[0] || mine[0];
 }
 
-function browser(text: string, lang: number) {
+const nice = (v?: SpeechSynthesisVoice) =>
+  !!v && /Natural|Online|Google/i.test(v.name);
+const settled = [false, false];
+// Browsers fill the voice list after the page opens, and Edge adds its online
+// neural voices (Xiaoyi, Ana) after the local ones. Wait up to 2 s, once per
+// language, for a natural voice instead of grabbing the first robot voice.
+function voiceFor(synth: SpeechSynthesis, lang: number) {
+  const now = pickVoice(synth.getVoices(), lang);
+  if (nice(now) || settled[lang]) return Promise.resolve(now);
+  return new Promise<SpeechSynthesisVoice | undefined>((done) => {
+    const finish = () => {
+      synth.removeEventListener("voiceschanged", check);
+      clearTimeout(timer);
+      settled[lang] = true;
+      done(pickVoice(synth.getVoices(), lang));
+    };
+    const check = () => {
+      if (nice(pickVoice(synth.getVoices(), lang))) finish();
+    };
+    const timer = setTimeout(finish, 2000);
+    synth.addEventListener("voiceschanged", check);
+  });
+}
+// Ask early so the list starts loading before the first step is read.
+if (typeof window !== "undefined") window.speechSynthesis?.getVoices();
+
+async function browser(text: string, lang: number, mine: number) {
   const synth = window.speechSynthesis;
   if (!synth) return;
+  const v = await voiceFor(synth, lang);
+  if (mine !== turn) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang ? "zh-CN" : "en-US";
-  const v = pickVoice(synth.getVoices(), lang);
   if (v) u.voice = v;
   // Neural voices already sound young; older ones get a lighter, brighter tone.
-  const natural = !!v && /Natural|Online|Google/i.test(v.name);
-  u.rate = natural ? 0.95 : 0.9;
-  u.pitch = natural ? 1.05 : 1.25;
+  u.rate = nice(v) ? 0.95 : 0.9;
+  u.pitch = nice(v) ? 1.05 : 1.25;
   synth.speak(u);
 }
 
@@ -66,7 +92,7 @@ export function speak(text: string, lang: number) {
   stopSpeech();
   const mine = turn;
   const fallback = () => {
-    if (mine === turn) browser(text, lang);
+    if (mine === turn) browser(text, lang, mine);
   };
   if (!home() || !server) return fallback();
   const a = new Audio(url(text, lang));
