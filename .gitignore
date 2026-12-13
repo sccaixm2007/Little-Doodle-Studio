@@ -33,6 +33,7 @@ yarn-error.log*
 *.pem
 
 # Checkout-local tool state
+/.voice-cache/
 /.wrangler/
 /.sites-runtime/
 

@@ -23,3 +23,13 @@ STUDIO_ORIGIN=""
 DRAW_SPEECH_BASE_URL=""
 DRAW_SPEECH_MODEL=""
 DRAW_SPEECH_KEY=""
+# Cute read-aloud voices on the home server (pip install edge-tts). Opt-in:
+# set "edge". Sends only lesson instructions to Microsoft's Edge read-aloud
+# service; clips are cached in .voice-cache. Off or failing: browser voices.
+DRAW_TTS=""
+DRAW_TTS_VOICE_ZH="zh-CN-XiaoyiNeural"
+DRAW_TTS_VOICE_EN="en-US-AnaNeural"
+DRAW_TTS_RATE="-5%"
+DRAW_TTS_PITCH="+0Hz"
+# Full path if edge-tts is not on PATH, e.g. /home/me/.local/bin/edge-tts
+DRAW_TTS_BIN=""

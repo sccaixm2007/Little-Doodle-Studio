@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { transcribe, voiceURL } from "../lib/voice.ts";
 import { menu, route } from "../lib/router.ts";
+import { say, sayConfig, sayText } from "../lib/say.ts";
 
 const offline = readFileSync(
   new URL("../docs/index.html", import.meta.url),
@@ -18,6 +19,7 @@ const studio = offline
 if (!studio.includes('name="doodle-home"'))
   throw Error("Run npm run offline first");
 export function home(env = process.env, transport = fetch) {
+  const voices = sayConfig(env, new URL("..", import.meta.url).pathname);
   const alt = env.STUDIO_ORIGIN;
   if (alt && (!alt.startsWith("https://") || new URL(alt).origin !== alt))
     throw Error(
@@ -34,7 +36,7 @@ export function home(env = process.env, transport = fetch) {
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     );
     const end = (status, data = "") => {
       res.statusCode = status;
@@ -60,6 +62,24 @@ export function home(env = process.env, transport = fetch) {
           200,
           req.url === "/Little-Doodle-Offline.html" ? offline : studio,
         );
+      }
+      if (req.method === "GET" && req.url.startsWith("/api/say?")) {
+        // Same-origin reads only; not counted against the daily AI limit.
+        const site = req.headers["sec-fetch-site"];
+        if (site && site !== "same-origin") return end(403);
+        const q = new URL(req.url, origin).searchParams;
+        const lang = q.get("lang");
+        const text = sayText(lang, q.get("text"));
+        if (!voices) return end(503);
+        if (!text) return end(400);
+        try {
+          const clip = await say(voices, lang, text);
+          res.setHeader("Content-Type", "audio/mpeg");
+          res.setHeader("Cache-Control", "private, max-age=86400");
+          return end(200, clip);
+        } catch {
+          return end(502);
+        }
       }
       const audio = req.url === "/api/transcribe" && req.method === "POST";
       if (

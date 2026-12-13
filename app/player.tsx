@@ -14,6 +14,7 @@ import {
 import { type Plan, ordered, colors, timeline, advance } from "../lib/plan";
 import type { T } from "../lib/storage";
 import { Choice } from "./common";
+import { canSpeak, pauseSpeech, prefetch, speak, stopSpeech } from "./speak";
 const speeds = [0.25, 0.5, 1, 1.5, 2];
 export function Teacher({
   p,
@@ -79,22 +80,15 @@ export function Teacher({
     return () => cancelAnimationFrame(id);
   }, [running, track, rate, turn]);
   useEffect(() => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    synth.resume();
-    if (voice && !blocked) {
-      const speech = new SpeechSynthesisUtterance(group.say[lang]);
-      speech.lang = lang ? "zh-CN" : "en-US";
-      speech.rate = 0.88;
-      synth.speak(speech);
-    }
-    return () => synth.cancel();
+    if (voice) prefetch(p.steps.map((g) => g.say[lang]), lang);
+  }, [p, voice, lang]);
+  useEffect(() => {
+    if (voice && !blocked) speak(group.say[lang], lang);
+    else stopSpeech();
+    return stopSpeech;
   }, [group, turn, voice, lang, blocked]);
   useEffect(() => {
-    if (!voice || !window.speechSynthesis) return;
-    if (stopped) window.speechSynthesis.pause();
-    else window.speechSynthesis.resume();
+    if (voice) pauseSpeech(stopped);
   }, [stopped, voice, turn]);
   useLayoutEffect(() => {
     const pen = pencil.current;
@@ -159,10 +153,7 @@ export function Teacher({
         </h3>
         <div className="miniTools">
           <button
-            disabled={
-              !("speechSynthesis" in globalThis) &&
-              typeof window !== "undefined"
-            }
+            disabled={typeof window !== "undefined" && !canSpeak()}
             className={voice ? "lit" : ""}
             title={t("Voice guide", "语音讲解")}
             aria-label={t("Voice guide", "语音讲解")}

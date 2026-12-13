@@ -35,6 +35,18 @@ DRAW_API_KEY=""
 
 [模型说明](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) · [结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)
 
+## 可爱的朗读声音
+
+家庭版可以用微软神经网络童声朗读步骤：中文是晓伊（`zh-CN-XiaoyiNeural`，活泼的小女孩），英文是 Ana（`en-US-AnaNeural`，小朋友的声音）。
+
+1. 安装或升级 edge-tts：`pip install --user --upgrade edge-tts`。旧版本会被微软拒绝（403），需要升级。
+2. 在 `.dev.vars` 里设 `DRAW_TTS="edge"`，重启 `npm run home`。
+3. 打开课堂里的扬声器开关。每句第一次生成约 1–2 秒，之后存在 `.voice-cache/` 里，重复播放不用联网。
+
+想换声音就改 `DRAW_TTS_VOICE_ZH`、`DRAW_TTS_VOICE_EN`，可选的声音用 `edge-tts --list-voices` 查看，比如 `zh-CN-YunxiaNeural`（可爱男孩）、`zh-CN-XiaoxiaoNeural`（温柔姐姐）、`en-US-JennyNeural`。`DRAW_TTS_RATE` 调语速，例如 `-10%`；`DRAW_TTS_PITCH` 调音高，例如 `+5Hz`。
+
+这项功能把步骤文字发给微软 Edge 的朗读服务。它不是正式的付费接口，以后可能失效。没开启、没装 edge-tts 或服务失败时，会自动改用浏览器自带的声音，并优先挑设备上最自然的那个。Windows 上用 Edge 浏览器打开，自带晓伊和 Ana 的在线版，效果也很好。
+
 ## 使用自托管模型
 
 使用 Node.js 24，在包含 package.json 的目录打开终端。预编译页面已随包附带，首次运行家庭服务无需安装 npm 依赖。
