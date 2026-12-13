@@ -9,8 +9,11 @@ DRAW_LOCAL_VISION_MODEL=""
 # OpenAI is opt-in and uses a separate server key. No cloud image uploads.
 DRAW_ENABLE_OPENAI="no"
 DRAW_API_KEY=""
-# Astra High uses Responses API + strict lesson JSON. Explicit alternative IDs keep Chat Completions.
-DRAW_MODEL="gpt-6.3-astra"
+# Comma-separated. Astra, Sol, Luna and Terra use the Responses API + strict lesson JSON
+# and get one menu entry per tier in DRAW_EFFORTS. Other IDs keep Chat Completions.
+DRAW_MODEL="gpt-6.3-astra,gpt-6.2-sol,gpt-6-luna"
+# Tiers to offer: high (High), medium (Medium), low (Light). Listed order = menu order.
+DRAW_EFFORTS="high,medium,low"
 # Node home gateway only. Counts all POST attempts, including probes.
 STUDIO_DAILY_LIMIT="20"
 PORT="4317"

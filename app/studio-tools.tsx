@@ -43,13 +43,13 @@ export function astraMessage(code: string | undefined, t: T) {
       return t("Try a different drawing idea.", "换一个画画主题试试看。");
     case "astra_timeout":
       return t(
-        "Astra took too long. Try again or pick an offline lesson.",
-        "Astra 等待超时，可以再试一次或选择离线课。",
+        "The model took too long. Try again, pick a lighter tier or an offline lesson.",
+        "模型等待超时，可以再试一次、换成 Light 档，或选择离线课。",
       );
     case "astra_unavailable":
       return t(
-        "Astra is unavailable. No other model was called.",
-        "Astra 暂时不可用，没有转到其他模型。",
+        "The model is unavailable. No other model was called.",
+        "模型暂时不可用，没有转到其他模型。",
       );
     default:
       return "";
@@ -140,8 +140,8 @@ export function Sources({
                   ? t("Offline lessons", "离线课程")
                   : v.kind === "local"
                     ? t("Self-hosted", "自托管模型")
-                    : v.effort === "high"
-                      ? "OpenAI · Astra High"
+                    : v.label
+                      ? "OpenAI · " + v.label
                       : "OpenAI"}
               </strong>
               <small>

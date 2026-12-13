@@ -2,9 +2,25 @@
 // may have the same name without supporting the Responses API.
 export const ASTRA_MODEL = "gpt-6.3-astra";
 export const ASTRA_EFFORT = "high";
+// Light, Medium and High in the parent menu map to these reasoning efforts.
+export const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+export const EFFORT_LABEL: Record<Effort, string> = {
+  low: "Light",
+  medium: "Medium",
+  high: "High",
+};
+const RESPONSES = /^gpt-6(?:\.\d+)?-(astra|sol|luna|terra)(?:-\d{4}-\d{2}-\d{2})?$/;
 
+// Astra, Sol, Luna and Terra use the Responses API with reasoning effort and
+// strict lesson JSON. Other OpenAI model IDs keep Chat Completions.
 export function usesAstra(model: string) {
-  return /^gpt-6\.3-astra(?:-\d{4}-\d{2}-\d{2})?$/.test(model);
+  return RESPONSES.test(model);
+}
+// "gpt-6.2-sol" -> "Sol"
+export function family(model: string) {
+  const f = RESPONSES.exec(model)?.[1] || "";
+  return f.charAt(0).toUpperCase() + f.slice(1);
 }
 
 const obj = (properties: Record<string, unknown>) => ({
@@ -76,13 +92,14 @@ export function astraBody(
   instructions: string,
   input: string,
   options?: { level: number; style: number },
+  effort: Effort = ASTRA_EFFORT,
 ) {
   return {
     model,
     instructions,
     input,
     store: false,
-    reasoning: { effort: ASTRA_EFFORT },
+    reasoning: { effort },
     max_output_tokens: options ? [12000, 16000, 24000][options.level] : 1024,
     text: {
       format: {

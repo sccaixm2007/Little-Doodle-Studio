@@ -42,14 +42,35 @@ const message = (data) => ({
 });
 const reply = (data) => Response.json(message(data));
 test("Astra High is opt-in, with a server preset and no secret in the menu", () => {
-  assert.equal(example.DRAW_MODEL, model);
+  assert.equal(example.DRAW_MODEL.split(",")[0], model);
   assert.deepEqual(menu(example), []);
   assert.deepEqual(menu({ ...env, DRAW_ENABLE_OPENAI: "no" }), []);
   assert.deepEqual(menu({ ...env, DRAW_API_KEY: " " }), []);
+  const entry = (effort, label, suffix = "") => ({
+    id: backend + suffix,
+    kind: "openai",
+    model,
+    vision: false,
+    effort,
+    label,
+  });
   assert.deepEqual(menu(env), [
-    { id: backend, kind: "openai", model, vision: false, effort: "high" },
+    entry("high", "Astra High"),
+    entry("medium", "Astra Medium", "@medium"),
+    entry("low", "Astra Light", "@low"),
   ]);
-  assert.deepEqual(menu({ ...example, ...env }), menu(env));
+  assert.deepEqual(menu({ ...env, DRAW_EFFORTS: "high" }), [
+    entry("high", "Astra High"),
+  ]);
+  assert.deepEqual(
+    menu({ ...example, ...env }).map((v) => v.label),
+    [
+      "Astra High", "Astra Medium", "Astra Light",
+      "Sol High", "Sol Medium", "Sol Light",
+      "Luna High", "Luna Medium", "Luna Light",
+    ],
+  );
+  assert.equal(JSON.stringify(menu({ ...example, ...env })).includes("fixture"), false);
   assert.equal(
     menu({ ...env, DRAW_MODEL: "gpt-5.4-mini" })[0].effort,
     undefined,
@@ -243,4 +264,31 @@ test("Strict lesson shapes are bounded at all 27 level and style settings", () =
       assert.equal(p.style.enum[0], style);
       assert.equal(p.level.enum[0], level);
     }
+});
+
+test("Each tier sends its own model and reasoning effort", async () => {
+  const sent = [];
+  const send = async (url, init) => {
+    sent.push(JSON.parse(init.body));
+    return reply({ ready: true });
+  };
+  const e = { ...env, DRAW_MODEL: "gpt-6.3-astra,gpt-6.2-sol,gpt-6-luna" };
+  for (const id of [
+    "openai:gpt-6.2-sol@low",
+    "openai:gpt-6-luna@medium",
+    "openai:gpt-6.3-astra",
+  ])
+    assert((await route(post({ backend: id, probe: true }), e, send)).ok);
+  assert.deepEqual(
+    sent.map((b) => [b.model, b.reasoning.effort]),
+    [
+      ["gpt-6.2-sol", "low"],
+      ["gpt-6-luna", "medium"],
+      ["gpt-6.3-astra", "high"],
+    ],
+  );
+  assert.equal(
+    (await route(post({ backend: "openai:gpt-6.2-sol@max", probe: true }), e, send)).status,
+    503,
+  );
 });

@@ -1,5 +1,12 @@
 import { needsOriginalSubject } from "./lesson-input.ts";
-import { ASTRA_EFFORT, ASTRA_MODEL, usesAstra } from "./astra.ts";
+import {
+  ASTRA_MODEL,
+  EFFORTS,
+  EFFORT_LABEL,
+  family,
+  usesAstra,
+  type Effort,
+} from "./astra.ts";
 import { respond, type Config } from "./provider.ts";
 export type Environment = Record<string, string | undefined>;
 export type PublicChoice = {
@@ -7,7 +14,9 @@ export type PublicChoice = {
   kind: "local" | "openai";
   model: string;
   vision: boolean;
-  effort?: typeof ASTRA_EFFORT;
+  effort?: Effort;
+  // Display name such as "Sol Light". Absent for chat-completions models.
+  label?: string;
 };
 type Choice = { info: PublicChoice; config: Config };
 
@@ -72,21 +81,41 @@ function choices(env: Environment): Choice[] {
       });
     }
   if (env.DRAW_ENABLE_OPENAI === "yes" && env.DRAW_API_KEY?.trim()) {
-    for (const model of models(env.DRAW_MODEL?.trim() || ASTRA_MODEL))
-      out.push({
-        info: {
-          id: "openai:" + model,
-          model,
-          kind: "openai",
-          vision: false,
-          ...(usesAstra(model) ? { effort: ASTRA_EFFORT } : {}),
-        },
-        config: {
-          DRAW_MODEL: model,
-          DRAW_BASE_URL: "https://api.openai.com/v1",
-          DRAW_API_KEY: env.DRAW_API_KEY.trim(),
-        },
-      });
+    // DRAW_EFFORTS lists the tiers to offer, e.g. "high,medium,low".
+    const asked = (env.DRAW_EFFORTS || "")
+      .split(",")
+      .map((x) => x.trim().toLowerCase())
+      .filter((x): x is Effort => (EFFORTS as readonly string[]).includes(x));
+    const efforts: Effort[] = asked.length
+      ? [...new Set(asked)]
+      : ["high", "medium", "low"];
+    for (const model of models(env.DRAW_MODEL?.trim() || ASTRA_MODEL)) {
+      const config = {
+        DRAW_MODEL: model,
+        DRAW_BASE_URL: "https://api.openai.com/v1",
+        DRAW_API_KEY: env.DRAW_API_KEY.trim(),
+      };
+      if (!usesAstra(model)) {
+        out.push({
+          info: { id: "openai:" + model, model, kind: "openai", vision: false },
+          config,
+        });
+        continue;
+      }
+      for (const effort of efforts)
+        out.push({
+          info: {
+            // High keeps the original id so a saved Astra High choice still works.
+            id: "openai:" + model + (effort === "high" ? "" : "@" + effort),
+            model,
+            kind: "openai",
+            vision: false,
+            effort,
+            label: family(model) + " " + EFFORT_LABEL[effort],
+          },
+          config: { ...config, effort },
+        });
+    }
   }
   return out;
 }

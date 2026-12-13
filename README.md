@@ -14,23 +14,24 @@
 
 单独打开 HTML 只会查找已有课程和可调模板。试试「滑板小黄鸭」，初级有八步。找不到课程时会说明原因，提供修改描述或浏览课程的入口。课堂使用原创角色。对于不支持的指定角色，滑板主题可能提供另一节可选课程，需要你主动选择才会进入预览。原话不会被替换。若需自定义新主题，请按下面的方法配置家庭版。
 
-## 使用 Astra High
+## 使用 OpenAI 模型（Astra / Sol / Luna）
 
-本版的 OpenAI 预设是 GPT-6.3 Astra，推理强度为 high。家长启用前保持离线。可同时保留本地服务，无需在电脑上安装 Astra 权重。
+本版的 OpenAI 预设是 GPT-6.3 Astra、GPT-6.2 Sol 和 GPT-6 Luna，每个模型都有 High、Medium、Light 三档推理强度（对应 API 的 high、medium、low）。High 想得最久、效果最稳，Light 最快也最便宜。家长启用前保持离线。可同时保留本地服务，无需在电脑上安装模型权重。
 
 1. 在 Node.js 24 下解压并进入项目目录。第一次安装时，Windows PowerShell 运行 `Copy-Item .dev.vars.example .dev.vars`，macOS 或 Linux 运行 `cp .dev.vars.example .dev.vars`。旧版用户直接编辑已有的 `.dev.vars`，保留本地配置。
-2. 更新下列三行。在本机把空的 DRAW_API_KEY 填为有模型访问权限的 OpenAI API 密钥。不要在网页里填写或提交到仓库。
+2. 更新下列几行。在本机把空的 DRAW_API_KEY 填为有模型访问权限的 OpenAI API 密钥。不要在网页里填写或提交到仓库。
 
 ```dotenv
 DRAW_ENABLE_OPENAI="yes"
-DRAW_MODEL="gpt-6.3-astra"
+DRAW_MODEL="gpt-6.3-astra,gpt-6.2-sol,gpt-6-luna"
+DRAW_EFFORTS="high,medium,low"
 DRAW_API_KEY=""
 ```
 
-3. 运行 `npm run home`，用同一台电脑访问 <http://127.0.0.1:4317>，打开「家长设置 → 课程来源 → OpenAI · Astra High」。点击「测试连接」，确认测试通过后再试一个新画题。已启动的服务需重启并刷新浏览器。
+3. 运行 `npm run home`，用同一台电脑访问 <http://127.0.0.1:4317>，打开「家长设置 → 课程来源」，选一个选项，比如「OpenAI · Astra High」或「OpenAI · Sol Light」。只想保留部分模型或档位，就从 `DRAW_MODEL`、`DRAW_EFFORTS` 里删掉对应项，书写顺序就是菜单顺序。点击「测试连接」，确认测试通过后再试一个新画题。已启动的服务需重启并刷新浏览器。
 4. 可用「小浣熊坐在月牙左端，右手拿着两颗星星」测试。确认提交前检查主题和模型，预览时核对角色位置、星星数量和每步新线条。精确命中内置课或已保存课会直接复用，小动物拍篮球可能套用可调模板。建议用未保存的开放画题比较模型效果。
 
-连接测试也会产生 API 用量。按请求启用严格结构化输出，服务端会再检查路径和笔画，格式不合格最多在同一模型重试一次。课件只用文字描述，录音和作品不会传给 Astra。请由家长检查描述并删除个人信息。静态 HTML 无法使用云端功能。
+连接测试也会产生 API 用量。按请求启用严格结构化输出，服务端会再检查路径和笔画，格式不合格最多在同一模型重试一次。课件只用文字描述，录音和作品不会传给 OpenAI。请由家长检查描述并删除个人信息。静态 HTML 无法使用云端功能。
 
 [模型说明](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) · [结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)
 

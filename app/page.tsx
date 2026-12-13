@@ -397,9 +397,7 @@ export default function Studio() {
         data,
         service.kind === "local"
           ? t("Self-hosted", "自托管模型")
-          : service.effort === "high"
-            ? "Astra High"
-            : "OpenAI",
+          : service.label || "OpenAI",
         true,
       );
     } catch {
@@ -514,9 +512,7 @@ export default function Studio() {
     ? t("Offline lessons", "离线课程")
     : service.kind === "local"
       ? t("Self-hosted model", "自托管模型")
-      : service.effort === "high"
-        ? "Astra High"
-        : "OpenAI";
+      : service.label || "OpenAI";
   const note = message && (
     <div className="toast" role="status">
       {message}

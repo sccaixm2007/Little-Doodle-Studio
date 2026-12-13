@@ -4,6 +4,7 @@ import {
   astraBody,
   assistantText,
   AstraFailure,
+  type Effort,
 } from "./astra.ts";
 import { hoops, readHoops, checkHoopsTopic } from "./hoops.ts";
 import { validate, styles, levels, inspectPath, type Plan } from "./plan.ts";
@@ -14,6 +15,7 @@ export type Config = {
   DRAW_MODEL?: string;
   DRAW_BASE_URL?: string;
   DRAW_VISION_MODEL?: string;
+  effort?: Effort;
 };
 type Picture = { picture: string; subject: string; lang: number };
 type RequestPlan = { idea: string; style: number; level: number };
@@ -143,6 +145,7 @@ export async function respond(
               system,
               content as string,
               "idea" in input ? input : undefined,
+              c.effort,
             )
           : {
               model,
