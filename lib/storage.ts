@@ -88,7 +88,7 @@ export const defaults = {
   dark: false,
   limit: 5,
   allow: false,
-  enabled: true,
+  backend: "",
   usage: { date: "", count: 0 },
 };
 export type Settings = typeof defaults;

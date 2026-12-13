@@ -31,16 +31,9 @@ try {
     cpSync(file, join(root, file), { recursive: true });
   }
   // The exported repository has its own static Pages entry and no hosting identity.
-  cpSync("public/Little-Doodle-Offline.html",join(root,"docs/index.html"));
-  writeFileSync(join(root,"docs/.nojekyll"),"");
-  writeFileSync(join(root, ".dev.vars.example"), [
-    "# Local server only. Copy to .dev.vars and keep it out of Git.",
-    'DRAW_API_KEY=""',
-    'DRAW_MODEL=""',
-    'DRAW_BASE_URL="https://api.openai.com/v1"',
-    'DRAW_VISION_MODEL=""',
-    ""
-  ].join("\n"));
+  cpSync("public/Little-Doodle-Offline.html", join(root, "docs/index.html"));
+  writeFileSync(join(root, "docs/.nojekyll"), "");
+  cpSync(".dev.vars.example", join(root, ".dev.vars.example"));
   rmSync(zip, { force: true });
   execFileSync("zip", ["-q", "-r", zip, "."], { cwd: root });
 } finally {

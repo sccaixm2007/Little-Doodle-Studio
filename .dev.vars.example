@@ -1,5 +1,22 @@
-# Local server only. Copy to .dev.vars and keep it out of Git.
+# Copy to .dev.vars next to package.json. Never commit this private copy.
+# Local OpenAI-compatible chat server. Paste the exact served model name(s).
+DRAW_LOCAL_BASE_URL="http://127.0.0.1:8000/v1"
+DRAW_LOCAL_MODELS=""
+DRAW_LOCAL_KEY=""
+# Use prompt for plain chat servers or object for JSON mode.
+DRAW_LOCAL_JSON="prompt"
+DRAW_LOCAL_VISION_MODEL=""
+# OpenAI is opt-in and uses a separate server key. No cloud image uploads.
+DRAW_ENABLE_OPENAI="no"
 DRAW_API_KEY=""
-DRAW_MODEL=""
-DRAW_BASE_URL="https://api.openai.com/v1"
-DRAW_VISION_MODEL=""
+# Astra High uses Responses API + strict lesson JSON. Explicit alternative IDs keep Chat Completions.
+DRAW_MODEL="gpt-6.3-astra"
+# Node home gateway only. Counts all POST attempts, including probes.
+STUDIO_DAILY_LIMIT="20"
+PORT="4317"
+# Only behind an authenticated HTTPS reverse proxy that preserves Host and Origin.
+STUDIO_ORIGIN=""
+# Optional speech service on the same host or a private IP. Never uses the OpenAI key.
+DRAW_SPEECH_BASE_URL=""
+DRAW_SPEECH_MODEL=""
+DRAW_SPEECH_KEY=""

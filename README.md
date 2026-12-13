@@ -1,64 +1,95 @@
-# Little Doodle Studio · 小小画画课堂
+# Little Doodle Studio · 小小画画课堂 V2
 
-给 6–12 岁孩子使用的双语跟画课堂。默认直接使用 36 门原创课程，选择难度和风格后，程序在本机编排笔画。不需要视频服务。在线的自定义主题由另行配置的模型提供。
+孩子说出或写下一个画面，先看一眼成品，再跟着虚拟铅笔一笔一笔画。家长决定使用离线课、自托管模型或 OpenAI。V2 家庭原型保留了 V1 的中英文课堂、37 个主题、三档难度、九种风格、练习册和本地作品。账号仅显示 yc 和 yt。
 
-## Quick start
+![浏览器实测 · 离线模板生成的小猫](docs/blue-cat.png)
 
-Little Doodle Studio teaches drawing one stroke at a time. Open `docs/index.html` in a browser for 36 lessons, bilingual instructions, a practice canvas, printable worksheets and local profiles. No account or API key is required for this static edition.
+## 先试一节课
 
-## GitHub 上传与演示
+下载源码并解压，用桌面浏览器打开 `docs/index.html`，右上角点 EN 可切到中文。输入「我想画一只穿蓝色球衣的小猫打篮球，球在左边」，点「看一看」。试试切换角色和球的位置，再点「开始跟画」。也可以点首页「小动物打篮球」直接选。初级共八步，最后一步上色。
 
-1. 解压源码包。把包含 `README.md`、`package.json`、`app/` 和 `docs/` 的这一层内容上传到仓库根目录。请保留 `.gitignore`。静态演示已生成，上传源码无需先安装 Node.js。
-2. 仅分享源代码时，上传后就完成了。若想另外发布可操作的演示，打开 GitHub 仓库的 **Settings → Pages**，选择 **Deploy from a branch**，再选存放源码的分支（例如 `main`）及 `/docs`，保存。详情见 [GitHub Pages 设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-3. 静态版只使用内置及手动导入的课程。Pages 不会运行模型接口。不要把任何密钥、私人照片或孩子的作品放进仓库。草稿和作品保存在使用者的浏览器里。更换域名不会同步原来的数据。
-4. 开发时在本机修改源码，运行 `npm run offline` 更新 `docs/index.html`，将改动和新生成的网页一起提交。如需自定义 AI 生成，请在有访问控制的环境中单独部署服务端。
+单文件和 GitHub Pages 提供离线课程与有限的中英文模板。自定义文字生成、应用内录音需要运行下方的家庭服务。系统键盘听写可作为文字输入，是否联网由系统设置决定。
 
-## 五分钟使用
+## 输入新主题后没有生成课程
 
-1. 点左上方的猫头鹰，或输入 a cute owl。先看老师把第一条 U 形线画完。老师会停下等你。
-2. 拿纸笔可选 Paper mode。用屏幕时，在右侧画板上临摹。上方的细进度条可点选任意一步，右上速度菜单提供五档。点标题看成品，点扬声器开关讲解。语音取决于设备上的中英文语音包。
-3. 点击 Save art 保存快照，PNG 导出白底高清图。点打印机图标可选彩色或节墨的 US Letter、A4 双页练习册。更多菜单可导出当前教学 JSON。
-4. 头像菜单可切换 yc（初级）和 yt（中级）。点 EN 或中文切换语言。家长入口在头像菜单和页脚，可以管理导入课程、查看两人的画作、删除本机记录。完整服务端版本也提供使用限制和源码下载。
-5. 作品和草稿保存在当前浏览器的 IndexedDB，设置、收藏、历史和导入课程保存在 localStorage。新设备、文件版和网站不会同步。清空站点数据或使用无痕浏览可能丢失作品，定期导出珍贵的画。草稿按孩子、课程、风格、难度区分。同一个组合再次打开会恢复进度。要重新画时可从头演示并清空自己的画板，先点保存可以保留旧作。
+单独打开 HTML 只会查找已有课程和可调模板。试试「滑板小黄鸭」，初级有八步。找不到课程时会说明原因，提供修改描述或浏览课程的入口。课堂使用原创角色。对于不支持的指定角色，滑板主题可能提供另一节可选课程，需要你主动选择才会进入预览。原话不会被替换。若需自定义新主题，请按下面的方法配置家庭版。
 
-## 本地运行
+## 使用 Astra High
 
-使用 Node.js 24、npm 和普通浏览器。建议在 Linux、macOS 或 WSL 环境运行。项目使用 React、TypeScript、Vinext、Vite 及 Cloudflare Worker。依赖由 package-lock.json 固定。
+本版的 OpenAI 预设是 GPT-6.3 Astra，推理强度为 high。家长启用前保持离线。可同时保留本地服务，无需在电脑上安装 Astra 权重。
+
+1. 在 Node.js 24 下解压并进入项目目录。第一次安装时，Windows PowerShell 运行 `Copy-Item .dev.vars.example .dev.vars`，macOS 或 Linux 运行 `cp .dev.vars.example .dev.vars`。旧版用户直接编辑已有的 `.dev.vars`，保留本地配置。
+2. 更新下列三行。在本机把空的 DRAW_API_KEY 填为有模型访问权限的 OpenAI API 密钥。不要在网页里填写或提交到仓库。
+
+```dotenv
+DRAW_ENABLE_OPENAI="yes"
+DRAW_MODEL="gpt-6.3-astra"
+DRAW_API_KEY=""
+```
+
+3. 运行 `npm run home`，用同一台电脑访问 <http://127.0.0.1:4317>，打开「家长设置 → 课程来源 → OpenAI · Astra High」。点击「测试连接」，确认测试通过后再试一个新画题。已启动的服务需重启并刷新浏览器。
+4. 可用「小浣熊坐在月牙左端，右手拿着两颗星星」测试。确认提交前检查主题和模型，预览时核对角色位置、星星数量和每步新线条。精确命中内置课或已保存课会直接复用，小动物拍篮球可能套用可调模板。建议用未保存的开放画题比较模型效果。
+
+连接测试也会产生 API 用量。按请求启用严格结构化输出，服务端会再检查路径和笔画，格式不合格最多在同一模型重试一次。课件只用文字描述，录音和作品不会传给 Astra。请由家长检查描述并删除个人信息。静态 HTML 无法使用云端功能。
+
+[模型说明](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) · [结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)
+
+## 使用自托管模型
+
+使用 Node.js 24，在包含 package.json 的目录打开终端。预编译页面已随包附带，首次运行家庭服务无需安装 npm 依赖。
+
+1. 已有配置的用户请保留现有文件。首次使用时复制配置样本。Windows PowerShell 用 `Copy-Item .dev.vars.example .dev.vars`，macOS 或 Linux 用 `cp .dev.vars.example .dev.vars`。
+2. 打开 `.dev.vars`，填写推理服务的根地址和模型 ID。模型服务必须已启动并提供 Chat Completions 接口。下例的模型名须换成自己的服务实际返回的 ID。
+
+```dotenv
+DRAW_LOCAL_BASE_URL="http://127.0.0.1:8000/v1"
+DRAW_LOCAL_MODELS="your-served-model-id"
+DRAW_LOCAL_JSON="prompt"
+DRAW_ENABLE_OPENAI="no"
+```
+
+3. 运行 `npm run home`。在同一台电脑打开 <http://127.0.0.1:4317>，点顶部的「离线课程」或底部「家长设置」，完成算术题，选「自托管模型」并点「测试连接」。每次改动服务端配置都要重启进程并刷新页面。
+4. 用一条未保存的描述测试，例如「一只穿紫色球衣的小熊打篮球，球在右边」。核对请求中的模型和画题，点「生成课程」。测试连接只检查固定 JSON。请另试「一艘载着两颗星星的小帆船」来判断自由生成的质量。
+
+### 连接不同服务
+
+| 服务 | 示例根地址 | 核对方式 |
+| --- | --- | --- |
+| vLLM 或 SGLang | `http://127.0.0.1:8000/v1` | 使用实际启动端口和 served model name |
+| Ollama | `http://127.0.0.1:11434/v1` | 填完整的模型名和标签 |
+| LM Studio | `http://127.0.0.1:1234/v1` | 开启本地服务，填已加载的模型 ID |
+| OpenAI | 固定为官方 API | 服务端显式启用并填写独立密钥和模型 |
+
+以上为协议配置示例，各服务的版本、默认端口和模型能力可能不同。根地址末尾写 `/v1`，应用会补上 `/chat/completions`。支持列举模型的服务可以用 `curl http://127.0.0.1:8000/v1/models` 查看 ID。Windows PowerShell 用 `Invoke-RestMethod http://127.0.0.1:8000/v1/models`。用逗号分隔多个模型 ID，可在家长页切换。同一进程支持一套自托管地址和一套 OpenAI 地址。如有多台推理服务器，可在内网接一个统一入口，以不同模型名区分。
+
+- 需要鉴权的自托管服务填 `DRAW_LOCAL_KEY`。初次联调用默认 `prompt`，确认服务支持 JSON mode 后可设 `DRAW_LOCAL_JSON="object"`。
+- 可选 OpenAI 配置见上文。若沿用旧配置里的 `gpt-5.4-mini`，需要手动修改 DRAW_MODEL。显式指定的其他 OpenAI 模型继续使用 Chat Completions 和 JSON mode。API 费用单独计量。密钥只放在运行服务的电脑。避免给未成年人的请求附带个人信息。
+- 自托管模型挂掉时不会转给 OpenAI。若想强制只用本地服务，保留 `DRAW_ENABLE_OPENAI="no"`，并确认本地推理服务本身不调用外部服务。
+- 语音可另填 `DRAW_SPEECH_BASE_URL="http://127.0.0.1:8178/v1"` 和 `DRAW_SPEECH_MODEL`，需要鉴权时填 `DRAW_SPEECH_KEY`。服务需支持 multipart 的 `POST /v1/audio/transcriptions`。仅在家庭版选中自托管模型且浏览器支持安全录音时提供录音按钮。点「转成文字」后录音才会发给该服务，文字可以修改。
+- 自托管图片点评需要同一推理服务提供视觉模型，另设 `DRAW_LOCAL_VISION_MODEL` 并在家长页勾选作品发送权限。默认关闭。
+
+## iPad 和私有部署
+
+电脑的 127.0.0.1 仅限本机。家里 iPad 使用同一台电脑上的**带认证的私有 HTTPS 反向代理**访问课堂。代理转发到 `http://127.0.0.1:4317`，保留原 Host 与 Origin。将 `STUDIO_ORIGIN` 设为 iPad 打开的完整 HTTPS 来源，例如 `https://doodle.example.net`，不带末尾斜杠。示例域名须替换，iPad 需信任证书。电脑上的网关再连接推理服务。请勿公开模型端口或将本原型作为无需鉴权的公网服务。家长算术题仅防误触。
+
+家庭版和 V1 网站的浏览器存储按来源隔离。切换域名或设备前，先在旧版保存作品 PNG 并导出要保留的课程 JSON。页面不会跨站搬运儿童记录。
+
+## 开发与检查
 
 ```sh
 npm ci
+npm run offline
 npm test
 npm run typecheck
-npm run offline
+npm run build
 npm run bundle
-npm run dev
 ```
 
-开发服务器地址以终端打印为准。离线单文件在 public/Little-Doodle-Offline.html，可下载后用浏览器打开，图片、字形和脚本已内嵌。文件模式下不会请求绘画模型。某些浏览器对本地文件的数据库读写有限制。打包源码的命令依赖 zip，可选。修改应用后重新运行 offline 和 bundle 以更新两个下载。只启动开发站点时可跳过两个打包步骤，下载链接届时需要先生成文件。
+- 前端变更后先执行 `npm run offline` 并重启家庭服务。它读取 `docs/index.html`。前端开发另可用 `npm run dev`。保留的 Worker 构建支持课程 API，家庭网关的录音、私网连接和进程内额度请用 `npm run home`。
+- `npm run bundle` 需要 zip 命令，生成 `public/Little-Doodle-Studio.zip`。发布到 GitHub 时提交源码和 docs，绝不要提交 `.dev.vars`。只开放静态 Pages 可选择主分支的 /docs。
+- Playwright 复测可执行 `npm install --no-save --package-lock=false playwright`、`npx playwright install chromium`、`node --experimental-strip-types tests/browser.cjs`。可指定 `CHROMIUM_PATH`。测试使用本机临时 HTTP 服务、合成麦克风和模拟模型响应，不需要 API Key。
+- [设计与边界](docs/V2-Design.md) · [绘画协议](docs/Drawing-Plan.md) · [示例课](docs/owl.json) · [验收清单](docs/QA.md)
 
-## 部署与模型设置
+## 接口参考
 
-执行 npm run build 后运行 npm start 进行本地生产预览。Worker 构建入口为 dist/server/index.js，前端静态资源在 dist/client。部署到自己的 Cloudflare Workers 环境时，先为项目设定自己的部署名、访问边界与密钥，在审阅构建配置后执行 npx wrangler deploy --config dist/server/wrangler.json。保留私人访问。源码下载包移除了原项目标识，在 Sites 独立部署时使用新项目的 .openai/hosting.json。
-
-本地可将 .dev.vars.example 复制为项目根目录下的 .dev.vars，每行写一个 KEY="value"。线上在服务端密钥和环境设置中配置。更改后重启或重新部署。浏览器和课程 JSON 中都不放密钥。
-
-| 变量 | 用途 |
-| --- | --- |
-| DRAW_API_KEY | 独立 API 密钥，作为服务端 secret 保存 |
-| DRAW_MODEL | 选择支持 JSON object 模式的对话模型 ID |
-| DRAW_BASE_URL | 可选的 HTTPS 接口根路径，默认 https://api.openai.com/v1，服务端会追加 /chat/completions |
-| DRAW_VISION_MODEL | 可选的视觉模型 ID，要求接受 JPEG 数据和 JSON 输出 |
-
-只在自己信任的服务端使用密钥。ChatGPT 订阅不提供这里所需的 API 额度。配置后先到家长设置检查状态，再用自定义题目生成课程。连接状态只检查配置项，不能证明上游可用。图像点评还需要显式打开上传开关，并由家长确认发送图片。应用会缩放后重新编码照片。不要发送孩子的脸、姓名等个人信息。语音由系统朗读服务提供，个别语音包可能联网。
-
-每天的次数上限和简单算术家长入口只在当前浏览器内生效。一次生成如果未通过检查，最多会额外重试一次。请在提供商设置独立的账单上限。面向更多家庭公开前需要增加服务端用户隔离、配额、内容审查和监护人授权机制。
-
-## 实现与验证
-
-- lib/lessons.ts 包含 36 门手工设计的原创课程。lib/planner.ts 提供精确别名、比例、曲线、装饰、像素网格和难度拆分。风格为同一构图的矢量变体。水彩使用轻透色块，素描保留单色。
-- lib/plan.ts 是协议、路径校验、渲染属性和时间轴。app/player.tsx 负责动画和朗读，app/board.tsx 采集指针与笔压。app/art.tsx 负责预览。lib/book.ts 将路径写成 PDF 绘制命令，中文说明由本机字形转成小图嵌入。
-- app/api/plan/route.ts 和 lib/provider.ts 提供服务端接口。仅向模型传递所需主题、难度和风格或明确提交的画作。输出经结构、坐标和基础遮挡规则检查。遇到不合格数据会重新请求一次，连续失败会提示用户。检查无法判断所有画面语义错误。
-- docs/Drawing-Plan.md 说明协议，docs/owl.json 可直接在家长设置导入。tests/studio.test.mjs 包含失败样例和模拟上游请求，运行测试不需要网络密钥。
-- 手动回归流程见 docs/QA.md。真实触控笔、语音包、打印机及模型服务依赖运行设备，应分别验证。
-- 运行时使用 Fredoka 与 Nunito，许可在 public 中。保留随包含的上游许可。
-
+[vLLM](https://docs.vllm.ai/en/stable/serving/openai_compatible_server/) · [SGLang](https://docs.sglang.io/) · [Ollama](https://docs.ollama.com/api/openai-compatibility) · [LM Studio](https://lmstudio.ai/docs/developer/openai-compat) · [OpenAI 未成年人应用指引](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance)

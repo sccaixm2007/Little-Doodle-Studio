@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   BookOpen,
   Image as Gallery,
@@ -33,6 +33,7 @@ import {
   Layers,
   Gift,
 } from "lucide-react";
+import { needsOriginalSubject, mentionsSkateboard } from "../lib/lesson-input";
 import { Art, Avatar, HeroOwl, ToolsArt } from "./art";
 import { Choice, Modal } from "./common";
 import { lessons } from "../lib/lessons";
@@ -50,6 +51,17 @@ import {
   type Settings,
   type Saved,
 } from "../lib/storage";
+import { Microphone } from "./dictation";
+import {
+  Sources,
+  astraMessage,
+  StarterButton,
+  Preview,
+  previewFor,
+  type Draft,
+} from "./studio-tools";
+import { hoops, starter, localHoops, type Hoops } from "../lib/hoops";
+import type { PublicChoice } from "../lib/router";
 import { Classroom } from "./classroom";
 const catalog = [1, 2, 3, 4, 0, ...lessons.map((_, i) => i).slice(5)].map(
   (i) => lessons[i],
@@ -90,7 +102,10 @@ export default function Studio() {
     [art, showArt] = useState<Saved[]>([]),
     [which, who] = useState(0),
     [busy, wait] = useState(false),
-    [service, connect] = useState({ available: false, vision: false }),
+    [speech, setSpeech] = useState(false),
+    [services, connect] = useState<PublicChoice[]>([]),
+    [preview, setPreview] = useState<Draft>(),
+    request = useRef<AbortController | null>(null),
     [answer, enter] = useState(""),
     [prompt, setPrompt] = useState([6, 7]),
     [focus, focusOn] = useState(false),
@@ -100,7 +115,17 @@ export default function Studio() {
     me = cfg.profiles[user],
     lang = me.lang;
   const t = (a: string, b: string) => (lang ? b : a);
-  const online = service.available && cfg.enabled;
+  const service = services.find((v) => v.id === cfg.backend);
+  const online = !!service;
+  function openParents() {
+    enter("");
+    who(user);
+    setPrompt([
+      Math.floor(Math.random() * 12) + 11,
+      Math.floor(Math.random() * 8) + 5,
+    ]);
+    show("gate");
+  }
   function update(v: Partial<Settings>) {
     set((prev) => ({ ...prev, ...v }));
   }
@@ -129,7 +154,7 @@ export default function Studio() {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
       if (saved?.profiles?.length === 2) {
         saved.custom = saved.custom.map(validate);
-        set(saved);
+        set({ ...defaults, ...saved });
       }
     } catch {
       tell("Could not load local settings.");
@@ -143,7 +168,11 @@ export default function Studio() {
     )
       fetch("/api/plan")
         .then((r) => r.json())
-        .then((v) => connect(v as typeof service))
+        .then((v) => {
+          const data = v as { backends?: PublicChoice[]; speech?: boolean };
+          connect(data.backends || []);
+          setSpeech(data.speech === true);
+        })
         .catch(() => {});
   }, []);
   useEffect(() => {
@@ -205,6 +234,7 @@ export default function Studio() {
     window.scrollTo(0, 0);
   };
   function begin(p: Plan, saved?: Saved) {
+    setPreview(undefined);
     pref({
       recent: [p.id, ...me.recent.filter((s) => s !== p.id)].slice(0, 30),
     });
@@ -227,9 +257,45 @@ export default function Studio() {
     return custom;
   }
   const usage = cfg.usage.date === today() ? cfg.usage.count : 0;
-  async function generate() {
+  function propose(plan: Plan, origin: string, fresh = false) {
+    setPreview(previewFor(validate(plan), origin, fresh));
+    show("preview");
+  }
+  const builtIn = t("Built-in", "内置课程");
+  function startTemplate(opts: Hoops) {
+    propose(
+      hoops(opts, me.level, me.style),
+      t("Local template", "本地模板"),
+      true,
+    );
+  }
+  function startPreview(p: Plan) {
+    if (!preview?.fresh) {
+      begin(p);
+      return;
+    }
+    const cached = cfg.custom.find(
+      (c) =>
+        c.level === p.level &&
+        c.style === p.style &&
+        JSON.stringify(c.steps) === JSON.stringify(p.steps) &&
+        c.name[0] === p.name[0],
+    );
+    begin(cached || add(p));
+  }
+  async function generate(approved = false) {
     if (!idea.trim()) {
-      begin(byId("owl")!);
+      propose(byId("owl")!, builtIn);
+      return;
+    }
+    if (needsOriginalSubject(idea)) {
+      warn("");
+      show("originalIdea");
+      return;
+    }
+    const match = !service && localHoops(idea);
+    if (match) {
+      startTemplate(match);
       return;
     }
     const found = matchLesson(idea, lessons);
@@ -244,16 +310,12 @@ export default function Studio() {
         !online ||
         (local.style === me.style && local.level === me.level))
     ) {
-      begin(local);
+      propose(local, found ? builtIn : t("Saved lesson", "已保存课程"));
       return;
     }
     if (!online) {
-      warn(
-        t(
-          "Offline lessons · Try “owl”, “cat” or a topic below. New ideas need AI in Parent settings.",
-          "当前为离线课程。试试“猫头鹰”“小猫”或下方主题。生成新课需要家长设置 AI。",
-        ),
-      );
+      warn("");
+      show("offlineMiss");
       return;
     }
     if (usage >= cfg.limit) {
@@ -265,6 +327,14 @@ export default function Studio() {
       );
       return;
     }
+    if (!service) return;
+    if (!approved) {
+      show("confirmRequest");
+      return;
+    }
+    const ac = new AbortController();
+    request.current = ac;
+    show("waiting");
     wait(true);
     warn("");
     update({ usage: { date: today(), count: usage + 1 } });
@@ -272,19 +342,80 @@ export default function Studio() {
       const r = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea, style: me.style, level: me.level }),
+        signal: ac.signal,
+        body: JSON.stringify({
+          backend: service.id,
+          idea: idea.trim(),
+          style: me.style,
+          level: me.level,
+        }),
       });
-      if (!r.ok) throw Error();
-      begin(add(await r.json()));
+      const data = (await r.json()) as Plan & { error?: string };
+      if (ac.signal.aborted) return;
+      if (!r.ok) {
+        show("");
+        if (data.error === "topic_unavailable") {
+          warn("");
+          show("declinedIdea");
+          return;
+        }
+        const reason = astraMessage(data.error, t);
+        if (reason) {
+          warn(reason);
+          return;
+        }
+        if (data.error === "private") {
+          warn(
+            t(
+              "Use a drawing idea only. Leave out personal details.",
+              "只需要描述画面，请去掉个人信息。",
+            ),
+          );
+          return;
+        }
+        if (r.status === 429) {
+          warn(
+            t(
+              "The family server has reached its limit.",
+              "家庭服务器今日额度已用完。",
+            ),
+          );
+          return;
+        }
+        if (r.status === 422) {
+          warn(
+            t(
+              "No matching lesson passed the checks. Try a simpler idea.",
+              "这次没能生成符合要求的课程，请简化描述。",
+            ),
+          );
+          return;
+        }
+        throw Error();
+      }
+      propose(
+        data,
+        service.kind === "local"
+          ? t("Self-hosted", "自托管模型")
+          : service.effort === "high"
+            ? "Astra High"
+            : "OpenAI",
+        true,
+      );
     } catch {
+      if (ac.signal.aborted) return;
+      show("");
       warn(
         t(
-          "We couldn’t make a safe lesson. Try a simpler idea or choose a lesson below.",
-          "本次未能生成合格的课程。请简化主题或选择下方课程。",
+          "The selected service could not make this lesson. Nothing was sent to another service.",
+          "所选服务当前未能生成课程，没有转到其他服务。可重试或选择内置课程。",
         ),
       );
     } finally {
-      wait(false);
+      if (request.current === ac) {
+        request.current = null;
+        wait(false);
+      }
     }
   }
   const favorites = me.stars;
@@ -322,6 +453,26 @@ export default function Studio() {
     </div>
   );
   const close = () => show("");
+  const noLesson = ["offlineMiss", "originalIdea", "declinedIdea"].includes(
+    panel,
+  );
+  const suggested =
+    noLesson && mentionsSkateboard(idea) ? byId("skater-duck") : undefined;
+  const hintText = standalone
+    ? t(
+        "This offline file searches saved lessons and templates. It can't call an AI model.",
+        "这是离线文件，只能查找课程和模板，不会调用 AI。",
+      )
+    : t(
+        "Offline lessons are selected. A grown-up can choose a model in settings.",
+        "当前选的是离线课程，家长可在设置里选择模型。",
+      );
+  const editIdea = () => {
+    close();
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>(".idea input")?.focus(),
+    );
+  };
   const styleChoice = (
     <Choice
       label={t("Style", "风格")}
@@ -359,10 +510,13 @@ export default function Studio() {
       {lang ? "中文" : "EN"}
     </button>
   );
-  const status = t(
-    online ? "AI & local lessons" : "Offline lessons",
-    online ? "AI 和本地课程" : "离线课程",
-  );
+  const status = !service
+    ? t("Offline lessons", "离线课程")
+    : service.kind === "local"
+      ? t("Self-hosted model", "自托管模型")
+      : service.effort === "high"
+        ? "Astra High"
+        : "OpenAI";
   const note = message && (
     <div className="toast" role="status">
       {message}
@@ -384,7 +538,8 @@ export default function Studio() {
             tell,
             langButton,
           }}
-          review={online && service.vision && cfg.allow && usage < cfg.limit}
+          backend={service?.id || ""}
+          review={!!service?.vision && cfg.allow && usage < cfg.limit}
           onReview={() =>
             update({ usage: { date: today(), count: usage + 1 } })
           }
@@ -487,8 +642,8 @@ export default function Studio() {
                     maxLength={100}
                     value={idea}
                     placeholder={t(
-                      "Try “a cute owl” or “a baby dragon”",
-                      "试试“小猫头鹰”或“小龙”",
+                      "Try “a bunny playing basketball”",
+                      "试试“小兔打篮球”",
                     )}
                     onChange={(e) => {
                       type(e.target.value);
@@ -497,15 +652,23 @@ export default function Studio() {
                     onFocus={() => focusOn(true)}
                     onBlur={() => focusOn(false)}
                   />
+                  <Microphone
+                    key={user}
+                    t={t}
+                    lang={lang}
+                    onText={(v) => {
+                      type(v);
+                      warn("");
+                    }}
+                    remote={speech && service?.kind === "local"}
+                  />
                   <button className="primary" disabled={busy}>
                     {busy ? (
                       <LoaderCircle className="spin" />
                     ) : (
                       <Sparkles size={22} fill="#fff" />
                     )}
-                    {busy
-                      ? t("Creating…", "生成中…")
-                      : t("Start Drawing", "开始画画")}
+                    {busy ? t("Creating…", "生成中…") : t("Preview", "看一看")}
                   </button>
                 </div>
                 {(error || focus || idea.trim()) && (
@@ -519,8 +682,8 @@ export default function Studio() {
                               "简单描述主题，请勿填写姓名。",
                             )
                           : t(
-                              "Choose from 36 topics in English or Chinese.",
-                              "可用中文或英文选择 36 个内置主题。",
+                              "Search lessons and templates. AI is off.",
+                              "仅查找已有课程和模板，AI 未启用。",
                             ))}
                   </div>
                 )}
@@ -537,6 +700,18 @@ export default function Studio() {
                 >
                   <Dices size={21} />
                   {t("Surprise me", "随机画一个")}
+                </button>
+              </div>
+              <div className="v2actions">
+                <StarterButton t={t} click={() => startTemplate(starter)} />
+                <button
+                  className="modeLabel"
+                  type="button"
+                  onClick={openParents}
+                >
+                  <Gear size={16} />
+                  {status}
+                  <ChevronRight size={15} />
                 </button>
               </div>
             </div>
@@ -785,6 +960,156 @@ export default function Studio() {
           </button>
         </footer>
       </main>
+      {noLesson && (
+        <Modal
+          title={
+            panel === "originalIdea"
+              ? t("Try an original character", "换个原创主角吧")
+              : panel === "offlineMiss"
+                ? t("No offline lesson yet", "离线课里没找到")
+                : t("Try another idea", "换个画题试试")
+          }
+          close={close}
+        >
+          <div className="stack missingLesson">
+            {panel === "originalIdea" && (
+              <p>
+                {t(
+                  "We can't make a step-by-step animation of Pikachu. You can choose an original character instead.",
+                  "课堂暂时不能制作皮卡丘的逐笔动画。你可以换一个原创主角。",
+                )}
+              </p>
+            )}
+            {panel === "declinedIdea" && (
+              <p>
+                {t(
+                  "The selected model couldn't make a lesson for this topic. Try describing a different character or scene.",
+                  "所选模型没有为这个主题生成课程。可以试试其他角色或场景。",
+                )}
+              </p>
+            )}
+            {!online && <aside>{hintText}</aside>}
+            {online && panel === "originalIdea" && (
+              <aside>
+                {t(
+                  "Your description stayed on this device. No AI request was made.",
+                  "描述留在本机，没有发送给模型，也没有消耗额度。",
+                )}
+              </aside>
+            )}
+            {suggested && (
+              <div className="duckOption">
+                <div className="previewArt">
+                  <Art p={suggested} />
+                </div>
+                <b>
+                  {t("Another idea · Skateboard Duck", "另一节课 · 滑板小黄鸭")}
+                </b>
+                <small>
+                  {t(
+                    "Yellow duck, blue skateboard and sunglasses",
+                    "黄色的小鸭、蓝色滑板和墨镜",
+                  )}{" "}
+                  · {suggested.steps.length} {t("steps", "步")}
+                </small>
+              </div>
+            )}
+            {suggested ? (
+              <button
+                className="primary"
+                onClick={() => propose(suggested, builtIn)}
+              >
+                {t("Preview Skateboard Duck", "预览滑板小黄鸭")}
+                <ChevronRight size={18} />
+              </button>
+            ) : (
+              <button className="primary" onClick={() => nav(1)}>
+                {t("Browse lessons", "浏览课程")}
+                <ChevronRight size={18} />
+              </button>
+            )}
+            <button className="secondary" onClick={editIdea}>
+              {t("Edit idea", "修改描述")}
+            </button>
+            {!online && !standalone && panel === "offlineMiss" && (
+              <button type="button" className="secondary" onClick={openParents}>
+                <Gear size={18} />
+                {t("Parent settings", "家长设置")}
+              </button>
+            )}
+            {standalone && panel === "offlineMiss" && (
+              <small>
+                {t(
+                  "A grown-up can use npm run home in the source folder and choose a model in Parent settings.",
+                  "家长可在源码目录运行 npm run home，打开家庭版后在家长设置中选模型。",
+                )}
+              </small>
+            )}
+          </div>
+        </Modal>
+      )}
+      {panel === "preview" && preview && (
+        <Preview
+          draft={preview}
+          lang={lang}
+          t={t}
+          close={close}
+          onStart={startPreview}
+        />
+      )}
+      {panel === "confirmRequest" && service && (
+        <Modal title={t("Check your idea", "确认绘画主题")} close={close}>
+          <div className="stack">
+            <h3 className="subject">{idea}</h3>
+            <p>
+              {status} · {service.model}
+            </p>
+            <p>
+              {t(
+                "Send this description, style and difficulty only. Remove personal details before sending.",
+                "只发送画面描述、风格和难度。请先移除个人信息。",
+              )}
+            </p>
+            {service.kind === "openai" && (
+              <aside>
+                {t(
+                  "Ask a grown-up to check this. OpenAI API charges may apply.",
+                  "请家长确认。这次会调用 OpenAI 云端 API，可能产生费用。",
+                )}
+              </aside>
+            )}
+            <button className="primary" onClick={() => generate(true)}>
+              {t("Create lesson", "生成课程")}
+            </button>
+            <button className="secondary" onClick={close}>
+              {t("Edit idea", "修改描述")}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {panel === "waiting" && (
+        <Modal
+          title={t("Creating your lesson", "正在设计课程")}
+          close={() => {
+            request.current?.abort();
+            wait(false);
+            close();
+          }}
+        >
+          <div className="stack">
+            <h3>
+              <LoaderCircle className="spin" />
+              {status}
+            </h3>
+            <p>
+              {t(
+                "You can stop waiting. The server may still finish the request.",
+                "可以停止等待，服务器可能仍会完成本次请求。",
+              )}
+            </p>
+          </div>
+        </Modal>
+      )}
       {panel === "daily" && (
         <Modal title={t("Daily challenge", "每日挑战")} close={close}>
           <div className="center">
@@ -894,29 +1219,27 @@ export default function Studio() {
       {panel === "parents" && (
         <Modal title={t("Parent settings", "家长设置")} close={close}>
           <div className="stack parents">
-            <h3>{status}</h3>
-            <p>
-              {service.available
+            <Sources
+              t={t}
+              services={services}
+              id={service?.id || ""}
+              offline={standalone}
+              pick={(backend) => {
+                update({ backend, allow: false });
+                warn("");
+              }}
+            />
+            <small>
+              {speech && service?.kind === "local"
                 ? t(
-                    "A server provider is connected. Only custom ideas and explicitly submitted artwork leave the device.",
-                    "已连接服务。仅将自定义主题和主动提交的作品发送给模型。",
+                    "Voice input uses your home transcription service after confirmation.",
+                    "语音输入经确认后使用家庭转写服务。",
                   )
                 : t(
-                    "Built-in lessons work without a key. To add custom lessons, set DRAW_API_KEY and DRAW_MODEL on the server. A ChatGPT subscription does not supply a key.",
-                    "无需密钥即可使用内置课程。请在服务端配置 DRAW_API_KEY 和 DRAW_MODEL 才能生成新课。订阅 ChatGPT 不提供 API 密钥。",
+                    "Voice input uses keyboard dictation.",
+                    "语音输入使用系统键盘听写。",
                   )}
-            </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={cfg.enabled}
-                onChange={(e) => update({ enabled: e.target.checked })}
-              />
-              {t(
-                "Allow custom AI lessons when connected",
-                "接通后允许 AI 生成课程",
-              )}
-            </label>
+            </small>
             <label>
               {t("Daily AI actions on this device", "本设备每日 AI 次数")}{" "}
               <input
@@ -939,7 +1262,8 @@ export default function Studio() {
             <label>
               <input
                 type="checkbox"
-                checked={cfg.allow}
+                disabled={!service?.vision}
+                checked={!!service?.vision && cfg.allow}
                 onChange={(e) => update({ allow: e.target.checked })}
               />
               {t(
@@ -948,11 +1272,11 @@ export default function Studio() {
               )}
             </label>
             <small>
-              {service.vision
+              {service?.vision
                 ? t("Vision is configured.", "已配置视觉模型。")
                 : t(
-                    "Requires DRAW_VISION_MODEL on the server.",
-                    "需要在服务端配置 DRAW_VISION_MODEL。",
+                    "Only available on a self-hosted backend with DRAW_LOCAL_VISION_MODEL.",
+                    "仅适用于配置了 DRAW_LOCAL_VISION_MODEL 的自托管后端。",
                   )}
             </small>
             <h3>{t("Lesson library", "管理课程")}</h3>
@@ -999,24 +1323,14 @@ export default function Studio() {
               </div>
             ))}
             {!standalone && (
-              <>
-                <a
-                  href="/Little-Doodle-Studio.zip"
-                  download
-                  className="secondary"
-                >
-                  <Download size={18} />
-                  {t("Source code & setup guide", "源码和配置指南")}
-                </a>
-                <a
-                  className="secondary"
-                  href="/Little-Doodle-Offline.html"
-                  download
-                >
-                  <Download size={18} />
-                  {t("Download offline classroom", "下载离线课堂")}
-                </a>
-              </>
+              <a
+                className="secondary"
+                href="/Little-Doodle-Offline.html"
+                download
+              >
+                <Download size={18} />
+                {t("Download offline classroom", "下载离线课堂")}
+              </a>
             )}
             <h3>{t("Local artwork", "本地作品")}</h3>
             <Choice

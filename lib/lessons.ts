@@ -1700,4 +1700,102 @@ add(
     ...pair(star(23, 114, 13)),
   ),
 );
+// Original skateboard lesson. It is shown as a suggestion for unsupported
+// skateboard topics and only starts after the learner explicitly chooses it.
+const duckYellow = "#ffda46";
+const shades = "#252842";
+const skateBlue = "#339bff";
+add(
+  "skater-duck",
+  "Skateboard Duck",
+  "滑板小黄鸭",
+  1,
+  "#e2f5ff",
+  "小黄鸭玩滑板|小黄鸭踩滑板|戴墨镜的小黄鸭踩着蓝色滑板|小黄鸭踩着蓝色的滑板，戴着墨镜|小黄鸭踩着蓝色的滑板，带着墨镜|小黄鸭踩着蓝色滑板，戴着墨镜|小黄鸭滑滑板|skater duck|a yellow duck wearing sunglasses on a blue skateboard|duck on a skateboard",
+  S(
+    "Draw a wide oval for the duckling’s head.",
+    "先画一个大大的扁圆，做小鸭的头。",
+    E(157, 93, 73, 57, duckYellow),
+  ),
+  S(
+    "Draw two big sunglass lenses. Join them with a short arch.",
+    "画两片圆角的墨镜片，中间用小拱桥连起来。",
+    ...pair(
+      P(
+        "M95 78 Q96 73 103 73 L143 73 Q152 73 150 83 C148 107 140 114 123 114 Q99 114 95 78Z",
+        shades,
+      ),
+      157,
+    ),
+    P("M150 84 Q157 78 164 84", clear, black, 5),
+    ...extra(
+      P("M106 91 L114 82", clear, white, 4),
+      P("M115 94 L125 82", clear, white, 2.5),
+      P("M175 91 L183 82", clear, white, 4),
+      P("M184 94 L194 82", clear, white, 2.5),
+    ),
+  ),
+  S(
+    "Give the duck a flat beak and a curl on top.",
+    "在墨镜下画个扁嘴巴，头顶再添一撮翘毛。",
+    P(
+      "M136 123 Q139 119 149 118 Q156 111 166 118 Q185 121 176 127 Q158 139 138 128 Q134 126 136 123Z",
+      orange,
+    ),
+    ...back(
+      P("M138 42 Q111 20 139 24 Q136 7 154 22 Q162 28 163 40Z", duckYellow),
+    ),
+    ...extra(P("M145 124 Q158 127 171 124", clear, black, 2.1)),
+  ),
+  S(
+    "Curve a belly under the head. Stretch both wings out for balance.",
+    "下边画个圆肚子。两只翅膀伸开，保持平衡。",
+    ...back(
+      P(
+        "M114 137 C83 174 100 207 149 207 C196 207 214 178 188 141Z",
+        duckYellow,
+      ),
+      P(
+        "M128 146 Q106 143 77 143 C36 141 41 153 62 160 Q49 175 85 172 Q106 170 120 161",
+        duckYellow,
+      ),
+      P(
+        "M184 144 Q210 129 236 120 C270 108 265 131 244 143 Q253 155 228 157 Q208 161 192 162",
+        duckYellow,
+      ),
+    ),
+    ...extra(E(149, 181, 30, 18, "#fff2b6", "#fff2b6", 1)),
+  ),
+  S(
+    "Draw two flat orange feet at the same height.",
+    "画两只扁扁的脚丫，脚底一样高。",
+    ...pair(
+      P(
+        "M102 203 Q92 198 81 211 Q72 222 89 222 L124 222 Q139 218 127 207 Q119 201 102 203Z",
+        orange,
+      ),
+      149,
+    ),
+  ),
+  S(
+    "Draw a long board under the feet. Turn both ends up.",
+    "在脚底画一块长滑板，两头向上翘。",
+    P(
+      "M30 209 Q49 222 68 222 L232 222 Q252 222 269 206 Q283 207 276 219 Q259 241 229 241 L70 241 Q41 241 23 220 Q17 210 30 209Z",
+      skateBlue,
+    ),
+    ...extra(P("M53 229 Q63 234 78 234 L218 234", clear, "#b3efff", 3)),
+  ),
+  S(
+    "Tuck two round wheels under the board. Add a dot inside each.",
+    "滑板下画两个圆轮子，每个轮子中间再点个圆。",
+    ...back(...pair(E(90, 251, 14, 14, shades))),
+    ...pair(D(90, 252, 5, white)),
+    ...extra(
+      P("M26 176 L51 176", clear, black, 3),
+      P("M39 187 L66 187", clear, black, 3),
+    ),
+  ),
+);
+
 export const lessons = list;

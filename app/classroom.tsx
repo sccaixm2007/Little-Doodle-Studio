@@ -45,6 +45,7 @@ type Props = {
   home: () => void;
   saveStar: () => void;
   finish: () => void;
+  backend: string;
   review: boolean;
   onReview: () => void;
 };
@@ -62,6 +63,7 @@ export function Classroom({
   saveStar,
   finish,
   review,
+  backend,
   onReview,
 }: Props) {
   const [step, jump] = useState(0),
@@ -195,7 +197,7 @@ export function Classroom({
       const r = await fetch("/api/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ picture, subject: p.name[lang], lang }),
+        body: JSON.stringify({ backend, picture, subject: p.name[lang], lang }),
       });
       if (!r.ok) throw Error();
       report(((await r.json()) as { feedback: string }).feedback);

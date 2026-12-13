@@ -23,9 +23,9 @@ test("Profile labels keep their original storage slots and difficulty", () => {
   assert.equal(draftId(0, owl), "draft:0:owl:0:0");
   assert.equal(draftId(1, owl), "draft:1:owl:0:0");
 });
-test("All 36 subjects, three difficulties and nine styles survive a round trip", () => {
-  assert.equal(lessons.length, 36);
-  assert.equal(new Set(lessons.map((l) => l.id)).size, 36);
+test("All 37 subjects, three difficulties and nine styles survive a round trip", () => {
+  assert.equal(lessons.length, 37);
+  assert.equal(new Set(lessons.map((l) => l.id)).size, 37);
   for (const l of lessons)
     for (let level = 0; level < 3; level++) {
       const shapes = new Set();

@@ -1789,6 +1789,7 @@ small,
     pointer-events: none;
   }
   .composer form,
+  .composer .v2actions,
   .options {
     pointer-events: auto;
   }
@@ -1844,4 +1845,293 @@ small,
   .categories button {
     padding-inline: 12px;
   }
+}
+
+/* Studio v2 */
+.voiceInput {
+  padding: 0;
+  background: var(--pale);
+  color: var(--accent);
+  border-radius: 17px;
+  min-width: 44px;
+  height: 44px;
+}
+.voiceInput.listening {
+  background: #fff0ec;
+  color: #cb4058;
+}
+.v2actions,
+.starterButton,
+.modeLabel,
+.shirtRow,
+.switchPet,
+.previewChoices {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v2actions {
+  margin-top: 18px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.starterButton {
+  border-radius: 19px;
+  padding: 4px 12px 4px 5px;
+  gap: 10px;
+  text-align: left;
+  background: var(--surface);
+  border: 1.5px solid var(--edge);
+  box-shadow: 0 3px 0 #5c374015;
+}
+.starterButton:hover {
+  border-color: var(--purple);
+}
+.starterButton span:first-child {
+  background: #fff2d0;
+  width: 53px;
+  height: 53px;
+  border-radius: 15px;
+}
+.starterButton .art {
+  width: 100%;
+  height: 100%;
+}
+.starterButton small {
+  font-size: 10px;
+  letter-spacing: 0.85px;
+  color: var(--accent);
+  display: block;
+}
+.starterButton b {
+  font: 590 17px/1.3 var(--round);
+}
+.starterButton > svg {
+  color: var(--accent);
+}
+.modeLabel {
+  color: var(--muted);
+  gap: 5px;
+  font-size: 14px;
+  padding: 10px 0;
+}
+.modeLabel:hover {
+  color: var(--accent);
+}
+.sources {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.sources p,
+.sources aside,
+.subject,
+.sourceRow small {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sources aside,
+.stack aside {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+}
+.sourceRow {
+  width: 100%;
+  background: var(--surface);
+  padding: 13px 14px;
+  text-align: start;
+  border: 2px solid var(--edge);
+  border-radius: 18px;
+  gap: 14px;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.sourceRow > span {
+  min-width: 0;
+}
+.sourceRow small,
+.sourceRow strong {
+  display: block;
+}
+.sourceRow svg:last-child {
+  margin-left: auto;
+}
+.sourceRow[aria-pressed="true"] {
+  background: var(--pale);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.planPreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.previewArt {
+  width: 100%;
+  height: clamp(166px, 31dvh, 310px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(#dfc9ab60 0.9px, transparent 1.25px) 0 0 /18px 18px,
+    #fff7e8;
+  border-radius: 21px;
+  overflow: hidden;
+}
+.previewArt .art {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+}
+.planPreview h3 {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.planPreview small {
+  margin-top: -4px;
+  font-size: 14px;
+}
+.remix {
+  width: 100%;
+  display: grid;
+  gap: 13px;
+  margin: 6px 0;
+}
+.switchPet {
+  border-radius: 15px;
+  background: var(--paper);
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--edge);
+}
+.switchPet button {
+  padding: 9px;
+  border-radius: 12px;
+  flex: 1;
+  font-size: 15px;
+}
+.switchPet button[aria-pressed="true"] {
+  color: white;
+  background: var(--purple);
+  box-shadow: 0 2px 0 #41228c28;
+}
+.shirtRow {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.shirtRow button:not(.flip) {
+  height: 34px;
+  width: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: white;
+}
+.shirtRow [aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.shirtRow .flip {
+  margin-left: auto;
+  background: var(--pale);
+  color: var(--accent);
+  padding: 11px 15px;
+  border-radius: 14px;
+}
+.previewChoices {
+  width: 100%;
+  margin-top: 6px;
+  gap: 12px;
+  align-items: stretch;
+}
+.previewChoices .primary {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  .idea {
+    gap: 7px;
+    padding-left: 10px;
+  }
+  .idea .primary {
+    padding-inline: 12px;
+  }
+  .v2actions {
+    gap: 9px;
+  }
+  .modeLabel {
+    font-size: 13px;
+  }
+}
+@media (max-width: 510px) {
+  .v2actions {
+    margin-top: 13px;
+    gap: 8px;
+  }
+  .starterButton {
+    padding: 3px 6px;
+    gap: 6px;
+  }
+  .starterButton span:first-child {
+    width: 44px;
+    height: 44px;
+  }
+  .starterButton b {
+    font-size: 15px;
+  }
+  .starterButton small {
+    font-size: 9px;
+  }
+  .modeLabel {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .modeLabel > svg:last-child {
+    display: none;
+  }
+  .idea > .lucide-pencil-line {
+    display: none;
+  }
+  .shirtRow {
+    gap: 8px;
+  }
+  .shirtRow > svg {
+    display: none;
+  }
+  .shirtRow .flip {
+    padding: 9px 12px;
+  }
+  .switchPet button {
+    padding-inline: 3px;
+  }
+  .previewChoices .primary {
+    padding-inline: 12px;
+  }
+}
+.missingLesson {
+  gap: 12px;
+  line-height: 1.45;
+}
+.missingLesson aside,
+.missingLesson p {
+  font-size: 15px;
+}
+.missingLesson .duckOption {
+  text-align: center;
+  display: grid;
+  gap: 5px;
+}
+.duckOption .previewArt {
+  height: clamp(124px, 24dvh, 222px);
+  margin-bottom: 5px;
+}
+.missingLesson .primary,
+.missingLesson .secondary {
+  min-height: 48px;
+}
+.missingLesson small {
+  font-size: 14px;
 }
