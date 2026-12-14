@@ -2135,3 +2135,10 @@ small,
 .missingLesson small {
   font-size: 14px;
 }
+/* The voice picker shows a voice name: keep it short in the toolbar. */
+.miniTools .choice span {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

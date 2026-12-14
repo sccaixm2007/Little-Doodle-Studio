@@ -14,7 +14,7 @@ import {
 import { type Plan, ordered, colors, timeline, advance } from "../lib/plan";
 import type { T } from "../lib/storage";
 import { Choice } from "./common";
-import { canSpeak, pauseSpeech, prefetch, speak, stopSpeech } from "./speak";
+import { canSpeak, chooseVoice, chosenVoice, pauseSpeech, prefetch, speak, stopSpeech, voiceChoices } from "./speak";
 const speeds = [0.25, 0.5, 1, 1.5, 2];
 export function Teacher({
   p,
@@ -43,6 +43,18 @@ export function Teacher({
     [turn, restart] = useState(0);
   const group = p.steps[step],
     last = p.steps.length - 1;
+  // The device's own voices, most natural first; they load after the page.
+  const [choices, setChoices] = useState<[string, string][]>([]);
+  const [picked, setPicked] = useState("");
+  useEffect(() => {
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    const load = () => setChoices(voiceChoices(lang));
+    load();
+    setPicked(chosenVoice(lang));
+    synth?.addEventListener("voiceschanged", load);
+    return () => synth?.removeEventListener("voiceschanged", load);
+  }, [lang]);
+  const pickedAt = choices.findIndex((c) => c[0] === picked) + 1;
   const track = useMemo(() => timeline(group), [group]);
   const items = useMemo(() => ordered(p.steps, step), [p, step]);
   const refs = useRef<(SVGPathElement | null)[]>([]),
@@ -162,6 +174,19 @@ export function Teacher({
           >
             {voice ? <Volume2 /> : <VolumeX />}
           </button>
+          {voice && choices.length > 1 && (
+            <Choice
+              label={t("Voice", "声音")}
+              options={[t("Auto voice", "自动选声音"), ...choices.map((c) => c[1])]}
+              value={pickedAt}
+              onChange={(n) => {
+                const name = n ? choices[n - 1][0] : "";
+                chooseVoice(lang, name);
+                setPicked(name);
+                speak(group.say[lang], lang); // let them hear it at once
+              }}
+            />
+          )}
           <Choice
             label={t("Playback speed", "播放速度")}
             options={speeds.map((v) => v + "×")}
