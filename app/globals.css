@@ -2142,3 +2142,50 @@ small,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.login {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.login h1 {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 44px);
+}
+.loginBox {
+  width: min(420px, 100%);
+  padding: 22px;
+  border: 1px solid var(--edge);
+  border-radius: 26px;
+  background: var(--surface);
+  text-align: left;
+}
+.loginBox h2,
+.loginBox p {
+  margin: 0;
+}
+.loginBox label {
+  display: grid;
+  gap: 6px;
+}
+.loginBox .field {
+  width: 100%;
+  min-height: 48px;
+  font-size: 18px;
+}
+.loginError {
+  color: #c4314b;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .loginError {
+  color: #ff9fb0;
+}
+.loginLang {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}

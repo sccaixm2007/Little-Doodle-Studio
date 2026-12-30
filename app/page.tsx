@@ -32,6 +32,7 @@ import {
   House,
   Layers,
   Gift,
+  LogOut,
 } from "lucide-react";
 import { needsOriginalSubject, mentionsSkateboard } from "../lib/lesson-input";
 import { Art, Avatar, HeroOwl, ToolsArt } from "./art";
@@ -42,7 +43,6 @@ import { makePlan, matchLesson } from "../lib/planner";
 import {
   defaults,
   profile,
-  names,
   today,
   allDrawings,
   removeDrawing,
@@ -51,6 +51,8 @@ import {
   type Settings,
   type Saved,
 } from "../lib/storage";
+import { Login } from "./login";
+import { legacy, people } from "../lib/accounts";
 import { Microphone } from "./dictation";
 import {
   Sources,
@@ -88,6 +90,7 @@ const standalone =
   typeof document !== "undefined" &&
   !!document.querySelector("meta[name=doodle-offline]");
 const KEY = "doodle-v1";
+const blank = profile();
 export default function Studio() {
   const [cfg, set] = useState(defaults),
     [ready, setReady] = useState(false),
@@ -110,10 +113,14 @@ export default function Studio() {
     [prompt, setPrompt] = useState([6, 7]),
     [focus, focusOn] = useState(false),
     [error, warn] = useState(""),
-    [challenge, choose] = useState(0);
+    [challenge, choose] = useState(0),
+    [loginLang, setLoginLang] = useState(() =>
+      typeof navigator !== "undefined" && /^zh/i.test(navigator.language) ? 1 : 0,
+    );
   const user = cfg.child,
-    me = cfg.profiles[user],
-    lang = me.lang;
+    me = cfg.profiles[user] || blank,
+    lang = cfg.signed ? me.lang : loginLang,
+    name = cfg.accounts[user]?.name || "";
   const t = (a: string, b: string) => (lang ? b : a);
   const service = services.find((v) => v.id === cfg.backend);
   const online = !!service;
@@ -137,6 +144,14 @@ export default function Studio() {
       ),
     }));
   }
+  const kids = people(cfg.accounts),
+    whichName = cfg.accounts[which]?.name || "";
+  function signOut() {
+    setLoginLang(me.lang);
+    close();
+    nav(0);
+    update({ signed: false });
+  }
   function refresh() {
     allDrawings()
       .then((a) => showArt(a.sort((a, b) => b.at - a.at)))
@@ -149,18 +164,36 @@ export default function Studio() {
         ),
       );
   }
-  useEffect(() => {
+  async function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved?.profiles?.length === 2) {
-        saved.custom = saved.custom.map(validate);
+      if (saved?.profiles) {
+        saved.custom = (saved.custom || []).map(validate);
+        if (!saved.accounts) {
+          // Saved before accounts existed: two fixed children, no passwords.
+          const drawn = await allDrawings().catch(() => [] as Saved[]);
+          saved.accounts = legacy(
+            [0, 1].map((i) => {
+              const p = saved.profiles[i];
+              return (
+                !!(p?.done?.length || p?.stars?.length || p?.recent?.length) ||
+                drawn.some((a) => a.child === i)
+              );
+            }),
+          );
+          saved.signed = false;
+        }
         set({ ...defaults, ...saved });
+        setLoginLang(saved.profiles[saved.child]?.lang ?? loginLang);
       }
     } catch {
       tell("Could not load local settings.");
     }
-    choose(Math.floor(Date.parse(today()) / 86400000) % catalog.length);
     setReady(true);
+  }
+  useEffect(() => {
+    choose(Math.floor(Date.parse(today()) / 86400000) % catalog.length);
+    load();
     refresh();
     if (
       location.protocol !== "file:" &&
@@ -518,6 +551,32 @@ export default function Studio() {
       {message}
     </div>
   );
+  if (!ready) return null;
+  if (!cfg.signed || !cfg.accounts[user])
+    return (
+      <>
+        <Login
+          accounts={cfg.accounts}
+          lang={loginLang}
+          setLang={setLoginLang}
+          enter={(i) => {
+            update({ child: i, signed: true });
+            nav(0);
+          }}
+          save={(i, a, level = 0) => {
+            const child = i < 0 ? cfg.accounts.length : i;
+            const accounts = [...cfg.accounts],
+              profiles = [...cfg.profiles];
+            accounts[child] = a;
+            profiles[child] ||= profile(level);
+            if (i < 0) profiles[child] = { ...profile(level), lang: loginLang };
+            update({ accounts, profiles, child, signed: true });
+            nav(0);
+          }}
+        />
+        {note}
+      </>
+    );
   if (current)
     return (
       <>
@@ -526,6 +585,7 @@ export default function Studio() {
           {...{
             p: current,
             user,
+            name,
             me,
             pref,
             t,
@@ -584,8 +644,8 @@ export default function Studio() {
               aria-label={t("Profile and settings", "切换用户与设置")}
               onClick={() => show("profile")}
             >
-              <Avatar second={!!user} />
-              <span>{names[user]}</span>
+              <Avatar second={!!(user % 2)} />
+              <span>{name}</span>
               <ChevronDown size={17} />
             </button>
           </div>
@@ -883,7 +943,7 @@ export default function Studio() {
               </button>
             </div>
             <p>
-              {names[user]} · {me.done.length}
+              {name} · {me.done.length}
               {t(" lessons completed", " 堂已完成")} ·{" "}
               {t("Saved on this device", "保存在本机")}
             </p>
@@ -1143,21 +1203,16 @@ export default function Studio() {
       {panel === "profile" && (
         <Modal title={t("Who’s drawing?", "谁在画画？")} close={close}>
           <div className="stack">
-            {names.map((n, i) => (
-              <button
-                className={"pick " + (user === i ? "active" : "")}
-                key={n}
-                onClick={() => {
-                  update({ child: i });
-                  nav(0);
-                }}
-              >
-                <Avatar second={!!i} />
-                {n}
-                <small>{levels[cfg.profiles[i].level][lang]}</small>
-                {user === i && <Check />}
-              </button>
-            ))}
+            <div className="pick active">
+              <Avatar second={!!(user % 2)} />
+              {name}
+              <small>{levels[me.level][lang]}</small>
+              <Check />
+            </div>
+            <button className="pick" onClick={signOut}>
+              <LogOut />
+              {t("Sign out or switch", "退出登录（换人）")}
+            </button>
             <button
               className="pick"
               onClick={() => update({ dark: !cfg.dark })}
@@ -1330,10 +1385,10 @@ export default function Studio() {
             )}
             <h3>{t("Local artwork", "本地作品")}</h3>
             <Choice
-              value={which}
+              value={Math.max(0, kids.findIndex((k) => k.i === which))}
               label="Child"
-              options={names}
-              onChange={who}
+              options={kids.map((k) => k.name)}
+              onChange={(n) => who(kids[n].i)}
             />
             {gallery(which)}
             <small>
@@ -1349,7 +1404,7 @@ export default function Studio() {
                       "Erase all saved work, drafts and progress on this device for ",
                       "清除此设备上该孩子的画作、草稿和进度？ ",
                     ) +
-                      names[which] +
+                      whichName +
                       "?",
                   )
                 )
@@ -1361,7 +1416,7 @@ export default function Studio() {
                 );
                 update({
                   profiles: cfg.profiles.map((p, i) =>
-                    i === which ? profile(i) : p,
+                    i === which ? { ...profile(p.level), lang: p.lang } : p,
                   ),
                 });
                 refresh();
@@ -1370,7 +1425,42 @@ export default function Studio() {
             >
               <Trash2 size={18} />
               {t("Clear local data for ", "清除本地记录 ")}
-              {names[which]}
+              {whichName}
+            </button>
+            <button
+              className="danger"
+              onClick={async () => {
+                if (
+                  !confirm(
+                    t(
+                      "Delete this account and all its drawings on this device: ",
+                      "删除这个账号，以及此设备上它的全部画作： ",
+                    ) +
+                      whichName +
+                      "?",
+                  )
+                )
+                  return;
+                await Promise.all(
+                  art
+                    .filter((a) => a.child === which)
+                    .map((a) => removeDrawing(a.id)),
+                );
+                update({
+                  accounts: cfg.accounts.map((a, i) => (i === which ? null : a)),
+                  profiles: cfg.profiles.map((p, i) =>
+                    i === which ? profile() : p,
+                  ),
+                  signed: which !== user,
+                });
+                refresh();
+                close();
+                nav(0);
+              }}
+            >
+              <Trash2 size={18} />
+              {t("Delete account ", "删除账号 ")}
+              {whichName}
             </button>
           </div>
         </Modal>

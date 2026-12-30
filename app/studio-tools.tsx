@@ -116,8 +116,8 @@ export function Sources({
       <h3>{t("Lesson source", "课程来源")}</h3>
       <p>
         {t(
-          "Saved on this browser for both profiles. No automatic switching.",
-          "当前浏览器的两个账号共用此设置。服务失败时不会自动切换。",
+          "Saved on this browser for every account. No automatic switching.",
+          "当前浏览器的所有账号共用此设置。服务失败时不会自动切换。",
         )}
       </p>
       {choices.map((v) => {

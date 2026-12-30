@@ -1,4 +1,5 @@
 import type { Plan } from "./plan";
+import type { Slot } from "./accounts";
 export type Mark = {
   color: string;
   width: number;
@@ -60,7 +61,6 @@ export function exportPlan(p: Plan) {
     p.id + ".json",
   );
 }
-export const names = ["yc", "yt"];
 export type Profile = {
   level: number;
   lang: number;
@@ -83,7 +83,9 @@ export function profile(level = 0): Profile {
 }
 export const defaults = {
   child: 0,
-  profiles: [profile(), profile(1)],
+  signed: false,
+  accounts: [] as Slot[],
+  profiles: [] as Profile[],
   custom: [] as Plan[],
   dark: false,
   limit: 5,

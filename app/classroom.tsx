@@ -26,7 +26,6 @@ import {
   fetchDrawing,
   exportPlan,
   download,
-  names,
   type Profile,
   type Saved,
   type Mark,
@@ -35,6 +34,7 @@ import {
 type Props = {
   p: Plan;
   user: number;
+  name: string;
   me: Profile;
   pref: (v: Partial<Profile>) => void;
   lang: number;
@@ -52,6 +52,7 @@ type Props = {
 export function Classroom({
   p,
   user,
+  name,
   me,
   pref,
   lang,
@@ -337,7 +338,7 @@ export function Classroom({
               </button>
             )}
             <small>
-              {names[user]} ·{" "}
+              {name} ·{" "}
               {t(
                 "Draft saved on this device as you draw.",
                 "绘画时草稿自动保存在本设备。",

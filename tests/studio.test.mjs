@@ -15,11 +15,22 @@ import {
 import { makePlan, matchLesson } from "../lib/planner.ts";
 import { respond, quality } from "../lib/provider.ts";
 import { workbook, vector } from "../lib/book.ts";
-import { defaults, draftId, names } from "../lib/storage.ts";
+import { defaults, draftId } from "../lib/storage.ts";
+import { check, legacy, people, secure, taken } from "../lib/accounts.ts";
 const owl = makePlan(lessons[0]);
-test("Profile labels keep their original storage slots and difficulty", () => {
-  assert.deepEqual(names, ["yc", "yt"]);
-  assert.deepEqual(defaults.profiles.map(p => p.level), [0, 1]);
+test("Accounts check passwords, and earlier work keeps its storage slot", async () => {
+  assert.deepEqual([defaults.accounts, defaults.profiles, defaults.signed], [[], [], false]);
+  const a = await secure(" Mimi ", "1234");
+  assert.equal(a.name, "Mimi");
+  assert(!JSON.stringify(a).includes("1234"));
+  assert.equal(await check(a, "1234"), true);
+  assert.equal(await check(a, "4321"), false);
+  assert.equal(await check({ name: "x" }, "1234"), false);
+  await assert.rejects(secure("Mimi", "12"));
+  assert.deepEqual(legacy([false, true]), [null, { name: "yt" }]);
+  assert.deepEqual(people([null, a]).map((p) => p.i), [1]);
+  assert.equal(taken([null, a], "mimi"), true);
+  assert.equal(taken([null, a], "mimi", 1), false);
   assert.equal(draftId(0, owl), "draft:0:owl:0:0");
   assert.equal(draftId(1, owl), "draft:1:owl:0:0");
 });
